@@ -1,21 +1,22 @@
 import torch
 
-from lerobot.cameras.opencv.configuration_opencv import OpenCVCameraConfig
+from lerobot.cameras.realsense import RealSenseCameraConfig
 from lerobot.datasets.feature_utils import hw_to_dataset_features
 from lerobot.policies.factory import make_pre_post_processors
-from lerobot.policies.pi0.modeling_pi0 import PI0Policy
+from lerobot.policies.pi05 import PI05Policy
 from lerobot.policies.utils import build_inference_frame, make_robot_action
-from lerobot.robots.so_follower import SO100Follower, SO100FollowerConfig
+from lerobot.robots.widowxai import WidowXAIFollowerConfig, WidowXAIFollower
 
-MAX_EPISODES = 5
+MAX_EPISODES = 50
 MAX_STEPS_PER_EPISODE = 20
 
 
 def main():
-    device = torch.device("mps")  # or "cuda" or "cpu"
-    model_id = "lerobot/pi0_base"
+    device = torch.device("cpu")  # or "cuda" or "cpu"
+    # model_id = "lerobot/pi0_base"
+    model_id = "/home/user/lerobot/outputs/train/pap_pi05_training/checkpoints/015000/pretrained_model/"
 
-    model = PI0Policy.from_pretrained(model_id)
+    model = PI05Policy.from_pretrained(model_id)
 
     preprocess, postprocess = make_pre_post_processors(
         model.config,
@@ -25,26 +26,22 @@ def main():
     )
 
     # find ports using lerobot-find-port
-    follower_port = ...  # something like "/dev/tty.usbmodem58760431631"
-
-    # the robot ids are used the load the right calibration files
-    follower_id = ...  # something like "follower_so100"
+    ip_address = "192.168.1.3"  # something like "/dev/tty.usbmodem58760431631"
 
     # Robot and environment configuration
     # Camera keys must match the name and resolutions of the ones used for training!
     # You can check the camera keys expected by a model in the info.json card on the model card on the Hub
     camera_config = {
-        "base_0_rgb": OpenCVCameraConfig(index_or_path=0, width=640, height=480, fps=30),
-        "left_wrist_0_rgb": OpenCVCameraConfig(index_or_path=1, width=640, height=480, fps=30),
-        "right_wrist_0_rgb": OpenCVCameraConfig(index_or_path=2, width=640, height=480, fps=30),
+        "main": RealSenseCameraConfig(serial_number_or_name="218622276042", width=640, height=480, fps=30),
+        "wrist": RealSenseCameraConfig(serial_number_or_name="230422272459", width=640, height=480, fps=30),
     }
 
-    robot_cfg = SO100FollowerConfig(port=follower_port, id=follower_id, cameras=camera_config)
-    robot = SO100Follower(robot_cfg)
+    robot_cfg = WidowXAIFollowerConfig(ip_address=ip_address, cameras=camera_config)
+    robot = WidowXAIFollower(robot_cfg)
     robot.connect()
 
-    task = ""  # something like "pick the red block"
-    robot_type = ""  # something like "so100_follower" for multi-embodiment datasets
+    task = "Put resistors into green bin"  # something like "pick the red block"
+    robot_type = "widowxai_follower"  # something like "so100_follower" for multi-embodiment datasets
 
     # This is used to match the raw observation keys to the keys expected by the policy
     action_features = hw_to_dataset_features(robot.action_features, "action")
