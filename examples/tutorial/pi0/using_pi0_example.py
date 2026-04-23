@@ -7,24 +7,11 @@ from lerobot.policies.pi05 import PI05Policy
 from lerobot.policies.utils import build_inference_frame, make_robot_action
 from lerobot.robots.widowxai import WidowXAIFollowerConfig, WidowXAIFollower
 
-MAX_EPISODES = 50
+MAX_EPISODES = 5000
 MAX_STEPS_PER_EPISODE = 20
 
 
 def main():
-    device = torch.device("cpu")  # or "cuda" or "cpu"
-    # model_id = "lerobot/pi0_base"
-    model_id = "/home/user/lerobot/outputs/train/pap_pi05_training/checkpoints/015000/pretrained_model/"
-
-    model = PI05Policy.from_pretrained(model_id)
-
-    preprocess, postprocess = make_pre_post_processors(
-        model.config,
-        model_id,
-        # This overrides allows to run on MPS, otherwise defaults to CUDA (if available)
-        preprocessor_overrides={"device_processor": {"device": str(device)}},
-    )
-
     # find ports using lerobot-find-port
     ip_address = "192.168.1.3"  # something like "/dev/tty.usbmodem58760431631"
 
@@ -40,7 +27,23 @@ def main():
     robot = WidowXAIFollower(robot_cfg)
     robot.connect()
 
-    task = "Put resistors into green bin"  # something like "pick the red block"
+
+    device = torch.device("cuda")  # or "cuda" or "cpu"
+    # model_id = "lerobot/pi0_base"
+    model_id = "/home/user/outputs_pi0_2/train/pap_pi05_training_2/checkpoints/040000/pretrained_model"
+    # model_id = "/home/user/converted_physicalai_eugene"
+
+    model = PI05Policy.from_pretrained(model_id)
+
+    preprocess, postprocess = make_pre_post_processors(
+        model.config,
+        model_id,
+        # This overrides allows to run on MPS, otherwise defaults to CUDA (if available)
+        preprocessor_overrides={"device_processor": {"device": str(device)}},
+    )
+
+
+    task = "Put resistors into blue bin"  # something like "pick the red block"
     robot_type = "widowxai_follower"  # something like "so100_follower" for multi-embodiment datasets
 
     # This is used to match the raw observation keys to the keys expected by the policy

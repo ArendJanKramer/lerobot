@@ -126,12 +126,10 @@ from lerobot.robots import (  # noqa: F401
     Robot,
     RobotConfig,
     bi_openarm_follower,
-    bi_so_follower,
-    koch_follower,
-    so_follower,
-    unitree_g1,
+    widowxai
 )
 from lerobot.robots.utils import make_robot_from_config
+from lerobot.robots.widowxai import WidowXAIFollower
 from lerobot.utils.constants import OBS_IMAGES, OBS_STATE
 from lerobot.utils.hub import HubMixin
 from lerobot.utils.utils import init_logging
@@ -303,7 +301,7 @@ def get_actions(
         observation_features_hw = {
             key: value
             for key, value in robot.observation_features().items()
-            if key.endswith(".pos") or isinstance(value, tuple)
+            if key.endswith(".pos") or key.endswith(".vel") or isinstance(value, tuple)
         }
 
         dataset_features = hw_to_dataset_features(observation_features_hw, "observation")
@@ -357,7 +355,8 @@ def get_actions(
                 inference_latency = latency_tracker.max()
                 inference_delay = math.ceil(inference_latency / time_per_chunk)
 
-                obs = robot.get_observation()
+                robot: WidowXAIFollower = robot
+                obs = {k:v for k,v in robot.get_observation().items()}
 
                 # Apply robot observation processor
                 obs_processed = robot_observation_processor(obs)

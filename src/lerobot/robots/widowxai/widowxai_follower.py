@@ -106,37 +106,20 @@ class WidowXAIFollower(Robot):
         start = time.perf_counter()
 
         robot_all_joint_outputs = self.driver.get_robot_output().joint.all
+        positions = robot_all_joint_outputs.positions
+        velocities = robot_all_joint_outputs.velocities
         obs_dict = {}
-        obs_dict.update(
-            {
-                f"{joint_name}.pos": pos
-                for joint_name, pos in zip(
-                    self.config.joint_names,
-                    robot_all_joint_outputs.positions,
-                    strict=True,
-                )
-            }
-        )
-        obs_dict.update(
-            {
-                f"{joint_name}.vel": vel
-                for joint_name, vel in zip(
-                    self.config.joint_names,
-                    robot_all_joint_outputs.velocities,
-                    strict=True,
-                )
-            }
-        )
-        obs_dict.update(
-            {
-                f"{joint_name}.eff": eff
-                for joint_name, eff in zip(
-                    self.config.joint_names,
-                    robot_all_joint_outputs.efforts,
-                    strict=True,
-                )
-            }
-        )
+        # First: all positions
+        for index, name in enumerate(self.config.joint_names):
+            if index >= len(positions):
+                continue
+            obs_dict[f"{name}.pos"] = np.rad2deg(positions[index]) if "gripper" not in name else positions[index]
+
+        # Then: all velocities
+        for index, name in enumerate(self.config.joint_names):
+            if index >= len(velocities):
+                continue
+            obs_dict[f"{name}.vel"] = velocities[index]
 
         dt_ms = (time.perf_counter() - start) * 1e3
         logger.debug(f"{self} read state: {dt_ms:.1f}ms")
@@ -188,7 +171,7 @@ class WidowXAIFollower(Robot):
 
         self.driver.set_all_positions(
             safe_pos,
-            goal_time*3,
+            goal_time*6,
             False,
         )
 
